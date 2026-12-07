@@ -1,11 +1,12 @@
 import * as vscode from 'vscode';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import * as path from 'node:path';
 import { homedir } from 'node:os';
 import { CodeContext, diagnosticsFor, selectionContext, problemActions, problemContext } from './context';
 import { ErrorPanel } from './panel';
 import { TerminalCollector } from './terminal';
 import { LocalServer } from './server';
+import { ApiCredentials } from './credentials';
 
 let managedServer: LocalServer | undefined;
 
@@ -13,37 +14,57 @@ export async function deactivate(): Promise<void> { await managedServer?.dispose
 
 export function activate(context: vscode.ExtensionContext) {
     const settings = () => vscode.workspace.getConfiguration('sesacErrorHelper');
+    const credentials = new ApiCredentials(context.secrets);
     const serverDirectory = async () => {
-            const configured = settings().get<string>('serverDirectory', '').trim();
-            const candidates = configured ? [configured] : [
-                ...(vscode.workspace.workspaceFolders || []).filter(folder => folder.uri.scheme === 'file').map(folder => folder.uri.fsPath),
-                context.globalState.get<string>('analysisServerDirectory'),
-                path.resolve(context.extensionPath, '..'),
-            ];
-            for (const candidate of candidates) {
-                if (candidate && ['backend.py', 'solar.py', 'error_helper.py', 'pyproject.toml'].every(file => existsSync(path.join(candidate, file)))) {
-                    await context.globalState.update('analysisServerDirectory', candidate);
-                    return candidate;
-                }
-            }
-            throw new Error('분석 서버 프로젝트를 찾지 못했습니다. 이 앱의 프로젝트 폴더를 열거나 오류 도우미 설정의 분석 서버 폴더를 지정해 주세요.');
-        };
-    const server = new LocalServer({
-        directory: serverDirectory,
-        uvCommand: () => {
-            const configured = settings().get<string>('uvPath', 'uv').trim() || 'uv';
-            if (configured !== 'uv') return configured;
-            const filename = process.platform === 'win32' ? 'uv.exe' : 'uv';
-            return [...(process.env.PATH || '').split(path.delimiter), path.join(homedir(), '.local', 'bin'), path.join(homedir(), '.cargo', 'bin')]
-                .map(directory => path.join(directory, filename)).find(candidate => existsSync(candidate)) || configured;
+        const directory = settings().get<string>('serverDirectory', '').trim() || path.join(context.extensionPath, 'server');
+        if (!['backend.py', 'solar.py', 'error_helper.py', 'pyproject.toml', 'uv.lock'].every(file => existsSync(path.join(directory, file)))) {
+            throw new Error('내장 서버 파일을 찾지 못했습니다. 확장을 다시 설치하거나 설치 안내를 확인해 주세요.');
+        }
+        return directory;
+    };
+    const uvCommand = () => {
+        const configured = settings().get<string>('uvPath', 'uv').trim() || 'uv';
+        if (configured !== 'uv') return configured;
+        const filename = process.platform === 'win32' ? 'uv.exe' : 'uv';
+        return [...(process.env.PATH || '').split(path.delimiter), path.join(homedir(), '.local', 'bin'), path.join(homedir(), '.cargo', 'bin')]
+            .map(directory => path.join(directory, filename)).find(candidate => existsSync(candidate)) || configured;
+    };
+    const createServer = (apiKey?: string) => new LocalServer({
+        directory: serverDirectory, uvCommand, port: 8767, privateServer: true, startupTimeout: 180000,
+        environment: async () => {
+            if (!apiKey) throw new Error('Solar API 키를 먼저 설정해 주세요.');
+            mkdirSync(context.globalStorageUri.fsPath, { recursive: true });
+            return { ...process.env, UPSTAGE_API_KEY: apiKey, ERROR_HELPER_BUNDLED: '1',
+                UV_PROJECT_ENVIRONMENT: path.join(context.globalStorageUri.fsPath, 'server-venv') };
         },
     });
+    let server = createServer();
+    let activeKey: string | undefined;
+    let preparation: Promise<void> | undefined;
+    let credentialVersion = 0;
     managedServer = server;
     context.subscriptions.push({ dispose: () => { void server.dispose(); } });
-    const prepareServer = async () => {
-        if (!settings().get<boolean>('autoStartServer', true)) return;
-        if (!vscode.workspace.isTrusted) throw new Error('분석 서버 자동 실행은 신뢰하는 작업 영역에서 사용할 수 있습니다.');
-        await server.ensureRunning();
+    const prepareServer = (): Promise<void> => {
+        if (!settings().get<boolean>('autoStartServer', true)) return Promise.resolve();
+        if (!preparation) preparation = (async () => {
+            const version = credentialVersion;
+            if (!vscode.workspace.isTrusted) throw new Error('분석 서버 자동 실행은 신뢰하는 작업 영역에서 사용할 수 있습니다.');
+            const key = await credentials.get();
+            if (version !== credentialVersion) throw new Error('API 키 설정이 변경되었습니다. 다시 분석해 주세요.');
+            panel.setSetupNeeded(!key);
+            if (!key) {
+                await server.dispose();
+                activeKey = undefined;
+                throw new Error('처음 사용하려면 Solar API 키 설정 버튼을 눌러 주세요.');
+            }
+            if (activeKey !== key) {
+                await server.dispose();
+                if (version !== credentialVersion) throw new Error('API 키 설정이 변경되었습니다. 다시 분석해 주세요.');
+                server = createServer(key); activeKey = key; managedServer = server;
+            }
+            await server.ensureRunning();
+        })().finally(() => { preparation = undefined; });
+        return preparation;
     };
     let lastSelection: CodeContext | undefined;
     const remember = () => {
@@ -58,12 +79,11 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(document => {
         if (lastSelection?.uri.toString() === document.uri.toString()) lastSelection = undefined;
     }));
-    const panel = new ErrorPanel(async name => vscode.commands.executeCommand(`sesacErrorHelper.${name}`), prepareServer, context.extensionUri);
+    const panel = new ErrorPanel(async name => vscode.commands.executeCommand(`sesacErrorHelper.${name}`), prepareServer, context.extensionUri, () => settings().get<boolean>('autoStartServer', true) ? { url: server.url, headers: server.headers } : { url: 'http://127.0.0.1:8766', headers: {} });
     const startServer = () => {
         if (!vscode.workspace.isTrusted || !settings().get<boolean>('autoStartServer', true)) return;
-        panel.notify('분석 서버를 준비하고 있습니다…');
-        // 이미 켜 둔 서버를 재사용하더라도 현재 프로젝트 위치는 기억합니다.
-        void serverDirectory().catch(() => undefined).then(prepareServer).then(() => {
+        panel.notify('처음 실행 시 Python과 서버 패키지를 준비합니다. 잠시 기다려 주세요.');
+        void prepareServer().then(() => {
             if (!panel.snapshot().busy && !panel.snapshot().origin) panel.notify('분석 서버가 준비되었습니다. 문제 창에서 오류를 우클릭해 AI로 해결을 눌러 주세요.');
         }).catch(error => { if (!panel.snapshot().busy) panel.notify(error instanceof Error ? error.message : '분석 서버를 시작하지 못했습니다.'); });
     };
@@ -79,6 +99,32 @@ export function activate(context: vscode.ExtensionContext) {
             catch (error) { panel.notify(error instanceof Error ? error.message : '오류를 가져오지 못했습니다.'); await panel.show(); }
         }),
     );
+    const resetPrivateServer = async () => {
+        credentialVersion++;
+        await server.dispose();
+        await preparation?.catch(() => undefined);
+        await server.dispose();
+        server = createServer(); activeKey = undefined; managedServer = server;
+    };
+    command('configureApiKey', async () => {
+        const value = await vscode.window.showInputBox({ title: 'Solar API 키 설정', password: true, ignoreFocusOut: true,
+            prompt: 'Upstage Console에서 발급한 본인의 키를 입력하세요. 분석 시 코드와 오류가 Upstage에 전송됩니다.',
+            validateInput: value => value.trim() ? undefined : 'API 키를 입력해 주세요.' });
+        if (value === undefined) return;
+        await credentials.save(value);
+        await resetPrivateServer();
+        panel.setSetupNeeded(false);
+        await panel.show();
+        startServer();
+    });
+    command('deleteApiKey', async () => {
+        await credentials.clear();
+        await resetPrivateServer();
+        panel.setSetupNeeded(true);
+        panel.notify('저장한 API 키를 삭제하고 개인 서버를 종료했습니다.');
+        await panel.show();
+    });
+    command('openGuide', async () => { await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.joinPath(context.extensionUri, 'README.md')); });
     let solving = false;
     command('solveProblem', async target => {
         if (solving || panel.snapshot().busy) { panel.notify('현재 오류를 분석하고 있습니다. 완료된 뒤 다시 눌러 주세요.'); return; }

@@ -19,11 +19,13 @@ button:focus-visible,summary:focus-visible,textarea:focus-visible,select:focus-v
 .result{overflow-wrap:anywhere}.result h3{font-size:14px;line-height:1.5;margin:24px 0 9px;font-weight:600}.result h3:first-child{margin-top:4px}.result h3:not(:first-child){border-top:1px solid var(--line);padding-top:18px}.result h1,.result h2,.result h4{font-size:14px;margin:18px 0 8px}.result p{margin:9px 0}.result ul,.result ol{padding-left:22px;margin:8px 0}.result li{margin:5px 0}.result blockquote{margin:12px 0;padding-left:12px;border-left:2px solid var(--line);color:var(--muted)}
 .result code{font:12px/1.65 var(--vscode-editor-font-family,monospace);background:var(--vscode-textCodeBlock-background,#ffffff0a);padding:1px 4px;border-radius:3px}.result pre{overflow-x:auto;max-width:100%;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--vscode-textCodeBlock-background,#1b1b1b);white-space:pre}.result pre code{padding:0;background:none;border-radius:0}.result table{display:block;overflow-x:auto;border-collapse:collapse;max-width:100%}.result th,.result td{border:1px solid var(--line);padding:5px 8px}.result-link{color:var(--accent)}
 .diagram-section{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}.diagram-section h3{font-size:14px;font-weight:600}.diagram-section .helper{margin:5px 0 12px}.diagram-canvas{overflow-x:auto;max-width:100%;padding:10px 2px}.diagram-canvas svg{display:block;max-width:100%;height:auto;margin:auto}.diagram-status{font-size:12px;color:var(--muted)}.diagram-source{white-space:pre;overflow:auto;font:11px/1.6 var(--vscode-editor-font-family,monospace);max-height:220px}
+.setup{margin-top:18px;border:1px solid var(--line);border-radius:5px;padding:12px}.setup p{font-size:12px;color:var(--muted);margin-top:6px}
 details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:13px 0;font-size:12px;font-weight:500;list-style-position:inside}summary::marker{color:var(--muted)}.detail-body{padding:0 0 16px}.helper{font-size:11px;color:var(--muted);margin-bottom:12px}
 label{display:block;font-size:12px;margin:12px 0 5px}textarea,select{width:100%;border:1px solid var(--vscode-input-border,var(--line));border-radius:4px;color:var(--vscode-input-foreground,var(--ink));background:var(--vscode-input-background,#313131);padding:7px 8px}textarea{resize:vertical;min-height:70px;font:12px/1.65 var(--vscode-editor-font-family,monospace)}select{font-size:12px}.primary{background:var(--vscode-button-background,#0e639c);color:var(--vscode-button-foreground,#fff);margin-top:12px;width:100%}.primary:hover{background:var(--vscode-button-hoverBackground,#1177bb)}.tool{display:block;width:100%;text-align:left;background:var(--vscode-button-secondaryBackground,#3a3d41);color:var(--vscode-button-secondaryForeground,var(--ink));margin-top:8px;font-size:12px}.tool:hover{background:var(--vscode-button-secondaryHoverBackground,#45494e)}
 @media(max-width:260px){body{padding:14px 10px}h1{font-size:15px}.header-row{flex-wrap:wrap}.section-heading{flex-wrap:wrap}}
 </style></head><body>
 <header><div class="header-row"><h1>오류 분석</h1><span id="badge" class="badge">대기 중</span></div><p class="subtitle">오류를 이해하고, 한 단계씩 고쳐 보세요.</p></header>
+<section id="setup" class="setup" hidden><h2>처음 사용하시나요?</h2><p>본인의 Solar API 키를 한 번 설정해 주세요. 키는 VS Code 비밀 저장소에 보관합니다.</p><p>분석을 누르면 코드와 오류 메시지가 Upstage로 전송되며, 사용량은 본인 계정에 적용됩니다.</p><button class="primary" type="button" data-command="configureApiKey">Solar API 키 설정</button><button class="tool" type="button" data-command="openGuide">처음 설치 안내</button></section>
 <main><section class="analysis" aria-labelledby="result-title" id="analysis">
 <div class="section-heading"><h2 id="result-title">분석 결과</h2><button class="quiet-button" id="analyze" type="button">분석하기</button></div>
 <p id="origin" class="origin" hidden></p><p id="notice" class="notice" role="status" aria-live="polite"></p>
@@ -47,6 +49,9 @@ label{display:block;font-size:12px;margin:12px 0 5px}textarea,select{width:100%;
 <button class="tool" data-command="collect" type="button">선택 코드와 문제 창 오류 가져오기</button>
 <button class="tool" data-command="startTerminal" type="button">터미널 오류 수집 시작</button>
 <button class="tool" data-command="importTerminal" type="button">수집한 터미널 오류 가져오기</button>
+<button class="tool" data-command="configureApiKey" type="button">Solar API 키 변경</button>
+<button class="tool" data-command="deleteApiKey" type="button">저장한 API 키 삭제</button>
+<button class="tool" data-command="openGuide" type="button">설치·사용 안내</button>
 </div></details></main>
 ${diagramScript}<script nonce="${nonce}">
 const api=acquireVsCodeApi();const el=id=>document.getElementById(id);
@@ -84,6 +89,7 @@ el('analyze').addEventListener('click',analyze);el('analyze-input').addEventList
 ['code','error','source'].forEach(id=>el(id).addEventListener('input',()=>{clearResult();el('notice').textContent='';api.postMessage({type:'edit',...fields()});}));
 window.addEventListener('message',event=>{
  const s=event.data;const hasResult=Boolean(s.explanation&&s.explanation.trim());
+ el('setup').hidden=!s.needsSetup;
  el('code').value=s.code;el('error').value=s.error_message;el('source').value=s.source;
  el('origin').textContent=s.origin;el('origin').hidden=!s.origin;el('notice').textContent=s.notice;
  if(s.explanationHtml)el('result').innerHTML=s.explanationHtml;else el('result').textContent=s.explanation;

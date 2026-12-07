@@ -22,3 +22,5 @@ extension/out/
 extension/.test-profile/
 extension/.test-extensions/
 extension/*.vsix
+extension/server/.venv/
+extension/server/*.py

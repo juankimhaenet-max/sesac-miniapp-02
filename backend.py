@@ -1,6 +1,8 @@
 """실행: uv run uvicorn backend:app --host 127.0.0.1 --port 8766"""
 from contextlib import asynccontextmanager
 from typing import Literal
+import hmac
+import os
 
 import requests
 from dotenv import load_dotenv
@@ -14,11 +16,20 @@ from error_helper import InputError, analyze_error
 
 @asynccontextmanager
 async def lifespan(app):
-    load_dotenv(override=False)
+    if not os.getenv('ERROR_HELPER_BUNDLED'):
+        load_dotenv(override=False)
     yield
 
 
 app = FastAPI(title='파이썬 AI 오류 해결 도우미', lifespan=lifespan)
+
+
+@app.middleware('http')
+async def local_server_auth(request: Request, call_next):
+    token = os.getenv('ERROR_HELPER_SERVER_TOKEN')
+    if token and not hmac.compare_digest(request.headers.get('Authorization', '').encode(), ('Bearer ' + token).encode()):
+        return JSONResponse(status_code=403, content={'detail': '로컬 분석 서버 인증을 확인해 주세요.'})
+    return await call_next(request)
 
 
 class AnalysisRequest(BaseModel):
@@ -35,7 +46,10 @@ async def invalid_request(request: Request, error: RequestValidationError):
 
 @app.get('/health')
 def health():
-    return {'status': 'ok', 'service': 'sesac-error-helper'}
+    result = {'status': 'ok', 'service': 'sesac-error-helper'}
+    if os.getenv('ERROR_HELPER_SERVER_TOKEN'):
+        result['managed'] = True
+    return result
 
 
 @app.post('/analyze')

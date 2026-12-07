@@ -2,8 +2,8 @@
   "name": "sesac-error-helper",
   "displayName": "파이썬 AI 오류 해결 도우미",
   "description": "선택한 코드와 문제 창·터미널 오류를 한국어로 설명합니다.",
-  "version": "0.5.0",
-  "publisher": "sesac-learning",
+  "version": "0.6.1",
+  "publisher": "kimjuan-develop",
   "engines": {
     "vscode": "^1.95.0"
   },
@@ -29,7 +29,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "backend.py와 pyproject.toml이 있는 서버 프로젝트 폴더입니다. 비우면 현재 프로젝트와 이전에 찾은 위치를 사용합니다."
+          "description": "개발용 서버 폴더를 지정합니다. 기본값이면 확장에 포함된 서버를 사용하며 별도 저장소가 필요하지 않습니다."
         },
         "sesacErrorHelper.uvPath": {
           "type": "string",
@@ -55,6 +55,18 @@
       {
         "command": "sesacErrorHelper.importTerminal",
         "title": "오류 도우미: 수집한 터미널 오류 가져오기"
+      },
+      {
+        "command": "sesacErrorHelper.configureApiKey",
+        "title": "오류 도우미: Solar API 키 설정"
+      },
+      {
+        "command": "sesacErrorHelper.deleteApiKey",
+        "title": "오류 도우미: 저장한 API 키 삭제"
+      },
+      {
+        "command": "sesacErrorHelper.openGuide",
+        "title": "오류 도우미: 설치·사용 안내"
       }
     ],
     "views": {
@@ -91,14 +103,20 @@
         "sesacErrorHelper.uvPath",
         "sesacErrorHelper.autoStartServer"
       ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "로컬 Python 분석 서버를 사용하므로 파일 시스템이 있는 작업 영역이 필요합니다."
     }
   },
   "scripts": {
     "compile": "tsc -p .",
-    "test": "npm run compile && node --test out/test/core.test.js out/test/result.test.js out/test/server.test.js",
+    "test": "npm run compile && node --test out/test/core.test.js out/test/result.test.js out/test/server.test.js out/test/credentials.test.js",
     "test:host": "npm run compile && node scripts/test-host.cjs",
     "test:problem": "npm run compile && node scripts/test-host.cjs problem",
-    "vscode:prepublish": "npm run compile"
+    "vscode:prepublish": "npm run prepare:server && npm run compile",
+    "prepare:server": "node scripts/prepare-server.cjs",
+    "package": "npx --yes @vscode/vsce@4.1.1 package --target win32-x64"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -108,5 +126,22 @@
   "dependencies": {
     "@mermaid-js/tiny": "^12.4.1",
     "markdown-it": "^15.0.3"
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/juankimhaenet-max/sesac-miniapp-02.git",
+    "directory": "extension"
+  },
+  "homepage": "https://github.com/juankimhaenet-max/sesac-miniapp-02#readme",
+  "icon": "media/icon.png",
+  "keywords": [
+    "python",
+    "오류",
+    "Solar",
+    "Mermaid"
+  ],
+  "extensionKind": [
+    "workspace"
+  ]
 }

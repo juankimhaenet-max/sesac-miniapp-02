@@ -1,11 +1,12 @@
 import * as vscode from 'vscode';
 import { strict as assert } from 'node:assert';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { ErrorPanel } from '../panel';
 
 export async function run(): Promise<void> {
-    const extension = vscode.extensions.getExtension<{ panel: ErrorPanel }>('sesac-learning.sesac-error-helper');
+    const manifest = JSON.parse(readFileSync(path.resolve(__dirname, '..', '..', 'package.json'), 'utf8'));
+    const extension = vscode.extensions.getExtension<{ panel: ErrorPanel }>(`${manifest.publisher}.${manifest.name}`);
     assert.ok(extension);
     const { panel } = await extension.activate();
     const fixtures = path.join(extension.extensionPath, '.test-profile', 'problem-fixtures');
@@ -26,6 +27,7 @@ export async function run(): Promise<void> {
     const originalFetch = globalThis.fetch;
     const requests: any[] = [];
     globalThis.fetch = async (_input, init) => {
+        if (!String(_input).startsWith('http://127.0.0.1:')) return new Response('{}');
         requests.push(JSON.parse(init!.body as string));
         return new Response(JSON.stringify({ explanation: '예상 원인: message를 정의하지 않았습니다.\n수정 방법: message에 값을 넣으세요.\n수정 예시: message = "안녕"' }), { headers: { 'Content-Type': 'application/json' } });
     };
@@ -79,7 +81,7 @@ export async function run(): Promise<void> {
         const config = vscode.workspace.getConfiguration('sesacErrorHelper');
         globalThis.fetch = async input => {
             const url = String(input);
-            urls.push(url);
+            if (url.startsWith('http://127.0.0.1:')) urls.push(url);
             return new Response(JSON.stringify(url.endsWith('/health')
                 ? { status: 'ok', service: 'sesac-error-helper' }
                 : { explanation: '예상 원인: message를 정의하지 않았습니다.' }), { headers: { 'Content-Type': 'application/json' } });
@@ -87,9 +89,10 @@ export async function run(): Promise<void> {
         try {
             await config.update('autoStartServer', true, vscode.ConfigurationTarget.Global);
             await panel.analyze({ code: 'print(message)', error_message: 'NameError', source: 'diagnostic' });
-            assert.deepEqual(urls.map(url => new URL(url).pathname), ['/health', '/analyze']);
-            assert.match(panel.snapshot().explanation, /예상 원인/);
-            console.log('통과: 자동 실행 모드에서 서버 준비 확인 후 분석 요청');
+            assert.deepEqual(urls, []);
+            assert.ok(panel.snapshot().needsSetup);
+            assert.match(panel.snapshot().notice, /API 키/);
+            console.log('통과: API 키가 없는 새 사용자는 설정 안내만 표시하고 전송하지 않음');
         } finally { await config.update('autoStartServer', false, vscode.ConfigurationTarget.Global); }
     } finally {
         globalThis.fetch = originalFetch;

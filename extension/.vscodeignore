@@ -5,3 +5,8 @@ scripts/**
 out/test/**
 out/**/*.map
 tsconfig.json
+server/.venv/**
+**/__pycache__/**
+**/.env
+**/.env.*
+**/*.vsix
