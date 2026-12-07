@@ -33,6 +33,8 @@ class ErrorHelperTests(unittest.TestCase):
         messages = self.chat.call_args.args[0]
         self.assertIn('예상 원인', messages[0]['content'])
         self.assertIn('수정 예시', messages[0]['content'])
+        self.assertIn('mermaid', messages[0]['content'])
+        self.assertIn('flowchart TD', messages[0]['content'])
         self.assertEqual(json.loads(messages[1]['content'])['code'], CODE)
         self.assertEqual(self.chat.call_args.kwargs['timeout'], 60)
 

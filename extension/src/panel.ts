@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { createPanelHtml } from './panel-view';
-import { renderExplanation } from './result';
+import { renderAnalysis } from './result';
 import { validateInput } from './core';
 
 interface PanelState {
@@ -12,14 +12,16 @@ export class ErrorPanel implements vscode.WebviewViewProvider {
     private view?: vscode.WebviewView;
     private revision = 0;
     private state: PanelState = { code: '', error_message: '', source: 'diagnostic', origin: '', notice: '문제 창의 오류를 우클릭해 AI로 해결을 눌러 주세요.', explanation: '', busy: false };
-    constructor(private readonly command: (name: string) => Promise<unknown>, private readonly prepareServer?: () => Promise<void>) {}
+    constructor(private readonly command: (name: string) => Promise<unknown>, private readonly prepareServer?: () => Promise<void>, private readonly extensionUri?: vscode.Uri) {}
 
     snapshot(): Readonly<PanelState> { return { ...this.state }; }
 
     resolveWebviewView(view: vscode.WebviewView): void {
         this.view = view;
-        view.webview.options = { enableScripts: true, localResourceRoots: [] };
-        view.webview.html = createPanelHtml();
+        const diagramRoot = this.extensionUri && vscode.Uri.joinPath(this.extensionUri, 'node_modules', '@mermaid-js', 'tiny', 'dist');
+        view.webview.options = { enableScripts: true, localResourceRoots: diagramRoot ? [diagramRoot] : [] };
+        const diagramUri = diagramRoot && view.webview.asWebviewUri(vscode.Uri.joinPath(diagramRoot, 'mermaid.tiny.js')).toString();
+        view.webview.html = createPanelHtml(diagramUri);
         view.webview.onDidReceiveMessage(message => {
             if (!message || typeof message !== 'object') return;
             if (message.type === 'ready') this.render();
@@ -80,6 +82,6 @@ export class ErrorPanel implements vscode.WebviewViewProvider {
         }
     }
 
-    private render(): void { void this.view?.webview.postMessage({ ...this.state, explanationHtml: renderExplanation(this.state.explanation) }); }
+    private render(): void { void this.view?.webview.postMessage({ ...this.state, ...renderAnalysis(this.state.explanation) }); }
 
 }

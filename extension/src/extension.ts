@@ -58,7 +58,7 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(document => {
         if (lastSelection?.uri.toString() === document.uri.toString()) lastSelection = undefined;
     }));
-    const panel = new ErrorPanel(async name => vscode.commands.executeCommand(`sesacErrorHelper.${name}`), prepareServer);
+    const panel = new ErrorPanel(async name => vscode.commands.executeCommand(`sesacErrorHelper.${name}`), prepareServer, context.extensionUri);
     const startServer = () => {
         if (!vscode.workspace.isTrusted || !settings().get<boolean>('autoStartServer', true)) return;
         panel.notify('분석 서버를 준비하고 있습니다…');
