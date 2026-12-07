@@ -2,26 +2,110 @@
   "name": "sesac-error-helper",
   "displayName": "파이썬 AI 오류 해결 도우미",
   "description": "선택한 코드와 문제 창·터미널 오류를 한국어로 설명합니다.",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "publisher": "sesac-learning",
-  "engines": { "vscode": "^1.95.0" },
-  "categories": ["Other"],
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
   "main": "./out/extension.js",
-  "activationEvents": ["onView:sesacErrorHelper.panel"],
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:sesacErrorHelper.panel",
+    "onLanguage:python"
+  ],
   "contributes": {
+    "configuration": {
+      "title": "AI 오류 해결 도우미",
+      "properties": {
+        "sesacErrorHelper.autoStartServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "확장이 활성화되면 로컬 분석 서버를 자동 실행하고, 분석 요청 전 연결을 확인합니다."
+        },
+        "sesacErrorHelper.serverDirectory": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "backend.py와 pyproject.toml이 있는 서버 프로젝트 폴더입니다. 비우면 현재 프로젝트와 이전에 찾은 위치를 사용합니다."
+        },
+        "sesacErrorHelper.uvPath": {
+          "type": "string",
+          "default": "uv",
+          "scope": "machine",
+          "description": "uv 실행 파일 경로입니다. 기본값이면 PATH와 기본 설치 위치에서 찾습니다."
+        }
+      }
+    },
     "commands": [
-      { "command": "sesacErrorHelper.collect", "title": "오류 도우미: 코드와 문제 창 오류 가져오기" },
-      { "command": "sesacErrorHelper.startTerminal", "title": "오류 도우미: 터미널 오류 수집 시작" },
-      { "command": "sesacErrorHelper.importTerminal", "title": "오류 도우미: 수집한 터미널 오류 가져오기" }
+      {
+        "command": "sesacErrorHelper.solveProblem",
+        "title": "AI로 해결"
+      },
+      {
+        "command": "sesacErrorHelper.collect",
+        "title": "오류 도우미: 코드와 문제 창 오류 가져오기"
+      },
+      {
+        "command": "sesacErrorHelper.startTerminal",
+        "title": "오류 도우미: 터미널 오류 수집 시작"
+      },
+      {
+        "command": "sesacErrorHelper.importTerminal",
+        "title": "오류 도우미: 수집한 터미널 오류 가져오기"
+      }
     ],
-    "views": { "explorer": [{ "id": "sesacErrorHelper.panel", "name": "AI 오류 해결 도우미", "type": "webview" }] },
-    "menus": { "editor/context": [{ "command": "sesacErrorHelper.collect", "when": "editorLangId == python", "group": "navigation" }] }
+    "views": {
+      "explorer": [
+        {
+          "id": "sesacErrorHelper.panel",
+          "name": "AI 오류 해결 도우미",
+          "type": "webview"
+        }
+      ]
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "sesacErrorHelper.solveProblem",
+          "when": "false"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "sesacErrorHelper.collect",
+          "when": "editorLangId == python",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "로컬 서버 자동 실행은 신뢰하는 작업 영역에서만 지원합니다.",
+      "restrictedConfigurations": [
+        "sesacErrorHelper.serverDirectory",
+        "sesacErrorHelper.uvPath",
+        "sesacErrorHelper.autoStartServer"
+      ]
+    }
   },
   "scripts": {
     "compile": "tsc -p .",
-    "test": "npm run compile && node --test out/test/core.test.js",
+    "test": "npm run compile && node --test out/test/core.test.js out/test/result.test.js out/test/server.test.js",
     "test:host": "npm run compile && node scripts/test-host.cjs",
+    "test:problem": "npm run compile && node scripts/test-host.cjs problem",
     "vscode:prepublish": "npm run compile"
   },
-  "devDependencies": { "@types/node": "^22.0.0", "@types/vscode": "1.95.0", "typescript": "^5.7.0" }
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.95.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "markdown-it": "^15.0.3"
+  }
 }

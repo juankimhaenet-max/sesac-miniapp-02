@@ -35,7 +35,7 @@ async def invalid_request(request: Request, error: RequestValidationError):
 
 @app.get('/health')
 def health():
-    return {'status': 'ok'}
+    return {'status': 'ok', 'service': 'sesac-error-helper'}
 
 
 @app.post('/analyze')

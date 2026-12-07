@@ -41,6 +41,11 @@ class ErrorHelperTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {'explanation': ANSWER})
 
+    def test_health_identifies_analysis_server_without_solar(self):
+        response = self.client.get('/health')
+        self.assertEqual(response.json(), {'status': 'ok', 'service': 'sesac-error-helper'})
+        self.chat.assert_not_called()
+
     def test_empty_inputs_do_not_call_solar(self):
         for code, error in [('', ''), (' ', ERROR), (CODE, '\n')]:
             with self.subTest(code=code, error=error):

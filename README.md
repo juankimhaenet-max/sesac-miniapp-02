@@ -13,12 +13,20 @@ VS Code로 파이썬을 공부하는 초보자를 위한 오류 해결 도우미
 
 핵심 기능 1·2는 VS Code 확장으로 사용합니다. 기존 `app.py`는 다섯 줄 요약 예제로 유지합니다.
 
-1. 저장소 루트에서 `uv sync`를 실행합니다.
-2. `uv run uvicorn backend:app --host 127.0.0.1 --port 8766`으로 로컬 분석 서버를 켭니다. 서버는 기존 로컬 API 설정을 읽으며 키를 확장 화면에 전달하지 않습니다.
-3. 제공된 확장을 설치하려면 `code --install-extension extension/sesac-error-helper-0.1.0.vsix`를 실행하고 VS Code 창을 다시 로드합니다.
-4. 파이썬 파일을 열고 코드를 선택한 뒤 탐색기 아래 **AI 오류 해결 도우미**에서 **코드와 문제 창 오류 가져오기**를 누릅니다. 여러 오류가 있으면 목록에서 고릅니다.
+1. uv가 설치된 환경에서 이 저장소 폴더를 VS Code로 엽니다.
+2. 확장이 활성화되면 로컬 분석 서버가 백그라운드에서 자동으로 실행됩니다. 기존 서버가 있으면 재사용하며, 분석 요청 전에도 연결을 확인합니다. Python 의존성은 필요할 때 uv가 잠금 파일 기준으로 준비합니다. 서버는 기존 로컬 API 설정을 사용하며 키를 확장 화면에 전달하지 않습니다.
+3. 제공된 확장을 설치하려면 `code --install-extension extension/sesac-error-helper-0.4.0.vsix`를 실행하고 VS Code 창을 다시 로드합니다.
+4. 파이썬 파일을 열고 문제 창(`Ctrl+Shift+M`)의 오류를 우클릭해 **AI로 해결**을 누릅니다. 오류 줄과 앞뒤 5줄을 자동으로 가져와 바로 분석합니다. 코드를 미리 선택하거나 복사할 필요가 없습니다. 파이썬 확장 등이 문제 창에 보고한 오류·경고에 사용할 수 있습니다.
 5. 터미널 오류는 셸 연동이 활성화된 터미널에서 **터미널 오류 수집 시작**을 누른 다음 코드를 실행하고 **터미널 오류 가져오기**로 해당 실행을 선택합니다.
-6. 코드와 오류 메시지가 맞는지 확인한 뒤 **오류 분석하기**를 누릅니다. 원본 코드를 자동으로 고치거나 실행하지 않습니다.
+6. 터미널 오류나 직접 입력한 내용은 **오류 분석하기**를 누릅니다. 문제 창의 **AI로 해결**은 이 버튼을 누르지 않아도 됩니다. 원본 코드를 자동으로 고치거나 실행하지 않습니다.
+
+분석 결과가 패널 위쪽에 표시됩니다. **가져온 내용 확인 · 직접 입력**을 펼치면 코드와 오류를 확인·수정할 수 있고, **코드·터미널에서 가져오기**를 펼치면 기존 수집 버튼을 사용할 수 있습니다. 오류 뜻·예상 원인·수정 방법·수정 예시는 제목으로 구분하며 코드 예시는 코드 블록으로 표시합니다. 색상은 VS Code 테마를 따릅니다.
+
+서버 폴더는 설정된 경로, 현재 프로젝트, 이전에 자동으로 찾은 위치, 개발용 확장의 상위 폴더 순서로 확인합니다. `backend.py`, `solar.py`, `error_helper.py`, `pyproject.toml`이 있는 위치를 사용합니다. 다른 프로젝트에서도 사용하려면 처음 한 번 이 앱의 프로젝트를 연 상태에서 서버가 자동 실행되게 하거나, 설정에서 **Sesac Error Helper: Server Directory**를 지정합니다. 매번 터미널에서 서버를 실행할 필요는 없습니다.
+
+자동 실행은 신뢰하는 작업 영역에서 동작합니다. 시작이 실패하면 분석을 다시 눌러 재시도할 수 있습니다. uv를 찾지 못하면 **Sesac Error Helper: Uv Path**에 uv 실행 파일 경로를 지정합니다. 자동 실행을 끄려면 **Sesac Error Helper: Auto Start Server**를 해제하고 `uv run uvicorn backend:app --host 127.0.0.1 --port 8766`으로 직접 실행할 수 있습니다.
+
+확장이 정상 종료되면 직접 시작한 서버만 정리합니다. 사용자가 이미 켜 둔 서버는 종료하지 않습니다. 다른 프로그램이 8766 포트를 사용하면 해당 프로세스를 종료하지 않고 안내합니다.
 
 VSIX를 직접 만들 때는 `extension/`에서 `npm install`, `npx --yes @vscode/vsce package --allow-missing-repository --skip-license`를 실행합니다. 개발 중에는 `npm run compile` 후 `extension/` 폴더를 VS Code로 열고 F5를 눌러도 됩니다.
 
@@ -44,7 +52,7 @@ VSIX를 직접 만들 때는 `extension/`에서 `npm install`, `npx --yes @vscod
 
 ### 주요 기능
 
-- VS Code에서 선택한 파이썬 코드와 현재 파일의 문제 창 오류를 가져옵니다.
+- 문제 창의 오류를 우클릭해 **AI로 해결**을 누르면 해당 파일의 오류와 주변 코드를 자동으로 가져와 분석합니다.
 - 셸 연동이 활성화된 터미널의 실행별 오류 출력을 가져옵니다.
 - 오류 뜻, 예상 원인, 수정 방법, 수정 코드 예시를 옆 패널에 표시합니다.
 - 빈 입력과 잘못된 응답, 연결 실패는 한국어로 안내합니다.
@@ -70,8 +78,10 @@ VSIX를 직접 만들 때는 `extension/`에서 `npm install`, `npx --yes @vscod
 
 관련 테스트 명령:
 
-- 저장소 루트: `uv run python -m unittest discover -s tests -v` — Python 테스트 10개 통과
-- `extension/`: `npm test` — TypeScript 빌드와 수집 로직 테스트 5개 통과
+- 저장소 루트: `uv run python -m unittest discover -s tests -v` — Python 테스트 11개 통과
+- `extension/`: `npm test` — TypeScript 빌드와 수집·결과 표시·서버 관리 테스트 15개 통과
+- `extension/`: `npm run test:problem` — 코드 선택 없는 빠른 수정 자동 분석, 다른 파일 혼합 방지, 사라진 오류·변경된 코드·잘못된 호출 안내를 확장 호스트에서 확인(HTTP 모의 응답 사용, 실제 우클릭 메뉴의 마우스 조작은 미확인)
+- 자동 서버 검증: 동시 요청 시 한 번만 실행, 기존 서버 재사용·보존, 종료 후 재시작, 포트 충돌·uv 실행 실패·시작 시간 초과 안내를 확인했습니다. 실제 uv/Python 서버는 별도 8769 포트에서 시작·API 연결·재사용·프로세스 정리까지 확인했으며 Solar는 호출하지 않았습니다. 확장 호스트에서는 서버 준비 확인 후 분석 요청이 전달되는 순서를 검증했습니다.
 - `extension/`: `npm run test:host` — 실제 VS Code 편집기·진단·패널 상태·PowerShell 터미널 수집·대상 전환 통과
 
 확장 호스트 테스트는 VS Code와 PowerShell 7이 필요합니다. 테스트 전에 8766 포트의 분석 서버와 테스트용 개발 호스트를 종료합니다. VS Code 시작 과정의 mutex·기본 확장 로그는 관찰됐지만 통합 테스트는 종료 코드 0으로 통과했습니다.
@@ -113,3 +123,6 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-07 | 핵심 기능 1·2 구현 계획 작성 | docs/superpowers/plans/2026-12-07-vscode-error-helper.md | VS Code 코드·문제 창·터미널 오류 수집과 AI 옆 패널 설명 기능의 구현 순서·검증 기준 정리 |
 | 2026-12-07 | 기획 정리에 맞춰 요구사항 체크리스트와 테스트 입력 4개 작성, 앱 코드 변경 금지 | requirements.md | 예·아니요로 확인할 체크리스트 10개와 테스트 입력 4개 및 확인할 점 작성 |
 | 2026-12-07 | 요구사항과 계획에 맞춰 핵심 기능 1·2 구현 | extension/, backend.py, error_helper.py, solar.py, tests/, pyproject.toml, uv.lock, .gitignore, docs/superpowers/plans/2026-12-07-vscode-error-helper.md | VS Code 코드·오류 수집, 로컬 서버와 Solar 분석, 옆 패널 및 관련 테스트 구현 |
+| 2026-12-07 | 문제 창 오류 우클릭 후 AI로 해결로 자동 수집·분석 | extension/package.json, extension/package-lock.json, extension/src/context.ts, extension/src/extension.ts, extension/src/panel.ts, extension/src/test/problem.test.ts, extension/scripts/test-host.cjs, extension/README.md, requirements.md | 문제별 빠른 수정 명령, 오류 주변 코드 자동 수집·분석, 관련 검증 및 0.2.0 설치 파일 생성 |
+| 2026-12-07 | 기존 기능을 유지하며 분석 결과 중심 UI로 수정 | extension/src/panel.ts, extension/src/panel-view.ts, extension/src/result.ts, extension/src/test/result.test.ts, extension/package.json, extension/package-lock.json, extension/.vscodeignore, extension/README.md | 결과 상단 배치, 입력·수집 도구 접기, 제목·코드 블록 표시, 테마·좁은 화면·기존 명령 검증 및 0.3.0 확장 생성 |
+| 2026-12-07 | 확장 활성화 시 분석 서버 자동 실행, 완료 후 한국어 커밋·푸시 | backend.py, tests/test_error_helper.py, extension/src/server.ts, extension/src/extension.ts, extension/src/panel.ts, extension/src/test/server.test.ts, extension/src/test/problem.test.ts, extension/scripts/test-host.cjs, extension/package.json, extension/package-lock.json, extension/README.md, requirements.md | 서버 자동 시작·재연결·기존 서버 재사용·종료 정리, 경로·uv 설정 및 관련 검증 구현, 0.4.0 확장 생성 |
