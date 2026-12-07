@@ -91,16 +91,14 @@ VSIX를 직접 만들 때는 `extension/`에서 `npm install`, `npx --yes @vscod
 
 ### 자가 채점
 
-`requirements.md` 의 요구사항 체크리스트를 앱에서 직접 눌러 보고 항목마다 예, 아니요로 확인합니다.
-
-- 요구사항 체크리스트 ( )개 중 ( )개가 예입니다
-- 안 된 항목: (번호와 까닭)
+- 기존 자동·통합 테스트 기준으로 요구사항 체크리스트 10개 중 10개가 예입니다.
+- 안 된 항목: 테스트에서 발견된 실패 항목은 없습니다. 다만 실제 앱에서 각 항목을 직접 눌러 보는 최종 확인은 남아 있습니다.
 
 ### AI 코드 리뷰로 고친 점
 
-- 지적: (리뷰 댓글의 지적 한 줄)
-- 고친 점: (무엇을 어떻게 고쳤는지)
-- 반영한 commit 메시지: (리뷰 반영: ○○)
+- 지적: AI 응답이 비어 있으면 결과와 오류 안내가 모두 표시되지 않습니다.
+- 고친 점: 빈 문자열, 공백, 문자열이 아닌 응답을 검사해 오류 안내를 표시하도록 수정했습니다.
+- 반영한 commit 메시지: 리뷰 반영: 빈 요약 응답에 오류 안내 추가
 
 ## 제출 전 확인
 
@@ -130,3 +128,4 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-07 | 기존 기능을 유지하며 분석 결과 중심 UI로 수정 | extension/src/panel.ts, extension/src/panel-view.ts, extension/src/result.ts, extension/src/test/result.test.ts, extension/package.json, extension/package-lock.json, extension/.vscodeignore, extension/README.md | 결과 상단 배치, 입력·수집 도구 접기, 제목·코드 블록 표시, 테마·좁은 화면·기존 명령 검증 및 0.3.0 확장 생성 |
 | 2026-12-07 | 확장 활성화 시 분석 서버 자동 실행, 완료 후 한국어 커밋·푸시 | backend.py, tests/test_error_helper.py, extension/src/server.ts, extension/src/extension.ts, extension/src/panel.ts, extension/src/test/server.test.ts, extension/src/test/problem.test.ts, extension/scripts/test-host.cjs, extension/package.json, extension/package-lock.json, extension/README.md, requirements.md | 서버 자동 시작·재연결·기존 서버 재사용·종료 정리, 경로·uv 설정 및 관련 검증 구현, 0.4.0 확장 생성 |
 | 2026-12-07 | 기존 설명을 유지하고 Mermaid 보조 다이어그램으로 원리 시각화 | error_helper.py, tests/test_error_helper.py, extension/src/result.ts, extension/src/test/result.test.ts, extension/src/panel.ts, extension/src/panel-view.ts, extension/src/extension.ts, extension/package.json, extension/package-lock.json, extension/README.md, requirements.md | 한 번의 AI 응답으로 설명과 흐름도 생성, 로컬 Mermaid 표시·실패 안내·기존 설명 보존 및 0.5.0 확장 생성 |
+| 2026-12-07 | README 자가 채점·AI 리뷰 반영 내용을 작성하고 한국어 커밋·푸시 | README.md | 테스트 기준 채점과 직접 조작 확인의 한계, 빈 응답 처리 리뷰와 실제 커밋 메시지 기록 |
