@@ -1,0 +1,27 @@
+{
+  "name": "sesac-error-helper",
+  "displayName": "파이썬 AI 오류 해결 도우미",
+  "description": "선택한 코드와 문제 창·터미널 오류를 한국어로 설명합니다.",
+  "version": "0.1.0",
+  "publisher": "sesac-learning",
+  "engines": { "vscode": "^1.95.0" },
+  "categories": ["Other"],
+  "main": "./out/extension.js",
+  "activationEvents": ["onView:sesacErrorHelper.panel"],
+  "contributes": {
+    "commands": [
+      { "command": "sesacErrorHelper.collect", "title": "오류 도우미: 코드와 문제 창 오류 가져오기" },
+      { "command": "sesacErrorHelper.startTerminal", "title": "오류 도우미: 터미널 오류 수집 시작" },
+      { "command": "sesacErrorHelper.importTerminal", "title": "오류 도우미: 수집한 터미널 오류 가져오기" }
+    ],
+    "views": { "explorer": [{ "id": "sesacErrorHelper.panel", "name": "AI 오류 해결 도우미", "type": "webview" }] },
+    "menus": { "editor/context": [{ "command": "sesacErrorHelper.collect", "when": "editorLangId == python", "group": "navigation" }] }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "npm run compile && node --test out/test/core.test.js",
+    "test:host": "npm run compile && node scripts/test-host.cjs",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": { "@types/node": "^22.0.0", "@types/vscode": "1.95.0", "typescript": "^5.7.0" }
+}
