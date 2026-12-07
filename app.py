@@ -50,7 +50,10 @@ def run_feature(feature, *inputs):
         return None
     try:
         with st.spinner("Solar 가 답을 쓰고 있습니다"):
-            return feature(*inputs)
+            answer = feature(*inputs)
+            if not isinstance(answer, str) or not answer.strip():
+                raise ValueError("요약 응답이 비어 있거나 문자열이 아닙니다.")
+            return answer
     except (KeyError, IndexError, ValueError):  # 답이 예상과 다른 모양일 때
         st.error("Solar 가 예상과 다른 응답을 돌려줬습니다. 잠시 뒤 다시 누릅니다.")
     except requests.RequestException as error:
