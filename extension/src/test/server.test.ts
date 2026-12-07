@@ -12,6 +12,32 @@ async function freePort(): Promise<number> {
     return port;
 }
 
+test('개인 서버 시작 도중 다른 창이 포트를 선점하면 다음 포트로 재시도', async () => {
+    const port = await freePort();
+    const competing = createServer((_req, res) => { res.writeHead(403); res.end('{}'); });
+    let launches = 0;
+    const manager = new LocalServer({ port, privateServer: true, directory: async () => process.cwd(), startupTimeout: 5000, pollInterval: 25,
+        launch: (_command, args, options) => {
+            launches++;
+            if (launches === 1) {
+                competing.listen(port, '127.0.0.1');
+                return spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { windowsHide: true, stdio: 'ignore' });
+            }
+            return spawn(process.execPath, ['-e', `require('node:http').createServer((req,res)=>{if(req.headers.authorization!=='Bearer '+process.env.ERROR_HELPER_SERVER_TOKEN){res.writeHead(403);res.end('{}');return;}res.end(JSON.stringify({status:'ok',service:'sesac-error-helper',managed:true}));}).listen(${args.at(-1)},'127.0.0.1');`], { env: options.env, stdio: 'ignore', windowsHide: true });
+        } });
+    try {
+        await manager.ensureRunning();
+        assert.equal(launches, 2);
+        assert.ok(!manager.url.endsWith(':' + port));
+        assert.equal((await fetch(manager.url + '/health', { headers: manager.headers })).status, 200);
+        assert.equal((await fetch(`http://127.0.0.1:${port}/health`)).status, 403);
+    } finally {
+        await manager.dispose();
+        competing.closeAllConnections();
+        await new Promise<void>(resolve => competing.close(() => resolve()));
+    }
+});
+
 function launchFixture(port: number): ChildProcess {
     return spawn(process.execPath, ['-e', `require('node:http').createServer((req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({status:'ok',service:'sesac-error-helper'}));}).listen(${port},'127.0.0.1');`], { windowsHide: true, stdio: 'ignore' });
 }
@@ -77,4 +103,26 @@ test('시작 제한 시간이 지나면 직접 시작한 프로세스를 정리'
     const manager = new LocalServer({ port, directory: async () => process.cwd(), launch: () => child = spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { windowsHide: true, stdio: 'ignore' }), startupTimeout: 200, pollInterval: 20 });
     try { await assert.rejects(manager.ensureRunning(), /시간/); assert.ok(child?.exitCode !== null || child?.signalCode !== null); }
     finally { await manager.dispose(); }
+});
+
+test('개인 서버는 기존 포트를 피하고 비밀은 실행 인수가 아닌 환경으로 전달', async () => {
+    const port = await freePort();
+    const occupied = createServer((_req, res) => res.end(JSON.stringify({ status: 'ok', service: 'sesac-error-helper' })));
+    await new Promise<void>(resolve => occupied.listen(port, '127.0.0.1', resolve));
+    let actualArgs: string[] = [];
+    let environment: NodeJS.ProcessEnv | undefined;
+    const manager = new LocalServer({ port, privateServer: true, directory: async () => process.cwd(), environment: async () => ({ ...process.env, UPSTAGE_API_KEY: 'test-only' }), startupTimeout: 5000, pollInterval: 25,
+        launch: (_command, args, options) => {
+            actualArgs = args; environment = options.env;
+            return spawn(process.execPath, ['-e', `require('node:http').createServer((req,res)=>{if(req.headers.authorization!=='Bearer '+process.env.ERROR_HELPER_SERVER_TOKEN){res.writeHead(403);res.end('{}');return;}res.end(JSON.stringify({status:'ok',service:'sesac-error-helper',managed:true}));}).listen(${args.at(-1)},'127.0.0.1');`], { env: options.env, stdio: 'ignore', windowsHide: true });
+        } });
+    try {
+        await manager.ensureRunning();
+        assert.ok(!manager.url.endsWith(':' + port));
+        assert.equal(environment?.UPSTAGE_API_KEY, 'test-only');
+        assert.ok(environment?.ERROR_HELPER_SERVER_TOKEN);
+        assert.ok(!actualArgs.includes('test-only'));
+        assert.equal((await fetch(manager.url + '/health')).status, 403);
+        assert.equal((await fetch(manager.url + '/health', { headers: manager.headers })).status, 200);
+    } finally { await manager.dispose(); occupied.closeAllConnections(); await new Promise<void>(resolve => occupied.close(() => resolve())); }
 });

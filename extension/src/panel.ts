@@ -4,6 +4,7 @@ import { renderAnalysis } from './result';
 import { validateInput } from './core';
 
 interface PanelState {
+    needsSetup?: boolean;
     code: string; error_message: string; source: 'diagnostic' | 'terminal';
     origin: string; notice: string; explanation: string; busy: boolean;
 }
@@ -12,7 +13,7 @@ export class ErrorPanel implements vscode.WebviewViewProvider {
     private view?: vscode.WebviewView;
     private revision = 0;
     private state: PanelState = { code: '', error_message: '', source: 'diagnostic', origin: '', notice: '문제 창의 오류를 우클릭해 AI로 해결을 눌러 주세요.', explanation: '', busy: false };
-    constructor(private readonly command: (name: string) => Promise<unknown>, private readonly prepareServer?: () => Promise<void>, private readonly extensionUri?: vscode.Uri) {}
+    constructor(private readonly command: (name: string) => Promise<unknown>, private readonly prepareServer?: () => Promise<void>, private readonly extensionUri?: vscode.Uri, private readonly connection?: () => { url: string; headers: Record<string, string> }) {}
 
     snapshot(): Readonly<PanelState> { return { ...this.state }; }
 
@@ -29,7 +30,7 @@ export class ErrorPanel implements vscode.WebviewViewProvider {
             else if (message.type === 'edit' && !this.state.busy && this.validFields(message)) {
                 this.state = { ...this.state, code: message.code, error_message: message.error_message, source: message.source, explanation: '' };
                 this.revision++;
-            } else if (message.type === 'command' && ['collect', 'startTerminal', 'importTerminal'].includes(message.name)) {
+            } else if (message.type === 'command' && ['collect', 'startTerminal', 'importTerminal', 'configureApiKey', 'deleteApiKey', 'openGuide'].includes(message.name)) {
                 void this.command(message.name);
             }
         });
@@ -42,11 +43,12 @@ export class ErrorPanel implements vscode.WebviewViewProvider {
 
     setContext(code: string, error: string, source: 'diagnostic' | 'terminal', origin: string, notice = ''): void {
         this.revision++;
-        this.state = { code, error_message: error, source, origin, notice, explanation: '', busy: false };
+        this.state = { code, error_message: error, source, origin, notice, explanation: '', busy: false, needsSetup: this.state.needsSetup };
         this.render();
     }
 
     notify(message: string): void { this.state.notice = message; this.render(); }
+    setSetupNeeded(value: boolean): void { this.state.needsSetup = value; this.render(); }
 
     async show(): Promise<void> { await vscode.commands.executeCommand('sesacErrorHelper.panel.focus'); this.render(); }
 
@@ -62,8 +64,9 @@ export class ErrorPanel implements vscode.WebviewViewProvider {
         this.render();
         try {
             await this.prepareServer?.();
-            const response = await fetch('http://127.0.0.1:8766/analyze', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+            const connection = this.connection?.() ?? { url: 'http://127.0.0.1:8766', headers: {} };
+            const response = await fetch(connection.url + '/analyze', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', ...connection.headers },
                 body: JSON.stringify({ code: input.code, error_message: input.error_message, source: input.source }),
                 signal: AbortSignal.timeout(65000),
             });

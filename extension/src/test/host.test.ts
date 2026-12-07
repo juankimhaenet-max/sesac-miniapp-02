@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { strict as assert } from 'node:assert';
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { createServer } from 'node:http';
 import { ErrorPanel } from '../panel';
@@ -14,7 +14,8 @@ async function until(check: () => boolean, timeout = 15000): Promise<void> {
 }
 
 export async function run(): Promise<void> {
-    const extension = vscode.extensions.getExtension<{ panel: ErrorPanel; terminal: TerminalCollector }>('sesac-learning.sesac-error-helper');
+    const manifest = JSON.parse(readFileSync(path.resolve(__dirname, '..', '..', 'package.json'), 'utf8'));
+    const extension = vscode.extensions.getExtension<{ panel: ErrorPanel; terminal: TerminalCollector }>(`${manifest.publisher}.${manifest.name}`);
     assert.ok(extension);
     const { panel, terminal: collector } = await extension.activate();
     const fixtures = path.join(extension.extensionPath, '.test-profile', 'fixtures');

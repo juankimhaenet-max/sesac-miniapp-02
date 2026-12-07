@@ -48,6 +48,15 @@ class ErrorHelperTests(unittest.TestCase):
         self.assertEqual(response.json(), {'status': 'ok', 'service': 'sesac-error-helper'})
         self.chat.assert_not_called()
 
+    def test_private_server_requires_local_token(self):
+        with patch.dict('os.environ', {'ERROR_HELPER_SERVER_TOKEN': 'local-test-only'}):
+            self.assertEqual(self.client.get('/health').status_code, 403)
+            self.assertEqual(self.send().status_code, 403)
+            response = self.client.get('/health', headers={'Authorization': 'Bearer local-test-only'})
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.json()['managed'])
+        self.chat.assert_not_called()
+
     def test_empty_inputs_do_not_call_solar(self):
         for code, error in [('', ''), (' ', ERROR), (CODE, '\n')]:
             with self.subTest(code=code, error=error):
