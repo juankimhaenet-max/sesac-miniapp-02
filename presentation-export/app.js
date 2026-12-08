@@ -187,7 +187,8 @@ function presentationFrame(now){
  if(!document.hidden){
   visualElapsed+=delta;
   const scene=slides[current];
-  if(!reduceMotion.matches&&!scene.classList.contains('paused')){
+  if(!reduceMotion.matches&&!scene.classList.contains('paused')&&!document.body.classList.contains('paused')){
+   if(visualElapsed>=10000){visualElapsed=0;replayScene();}
    const phase=Math.floor(visualElapsed/1800)%3;
    $$('.motion-step',scene).forEach((el,n)=>el.classList.toggle('lit',n===phase));
    if(current===4){$$('.pipeline-node',scene).forEach((el,n)=>el.classList.toggle('signal-active',n===Math.floor(visualElapsed/1500)%4));}
@@ -220,4 +221,6 @@ document.addEventListener('slidechange',replayScene);
 $('#motion-replay').addEventListener('click',replayScene);
 replayScene();
 
-$("#motion-stop").addEventListener("click",e=>{const paused=document.body.classList.toggle("paused");e.currentTarget.textContent=paused?"모션 재생":"모션 정지";e.currentTarget.setAttribute("aria-pressed",String(paused));});
+$("#motion-stop").addEventListener("click",e=>{const paused=document.body.classList.toggle("paused");e.currentTarget.textContent=paused?"모션 OFF · 재생":"모션 ON · 정지";e.currentTarget.setAttribute("aria-pressed",String(paused));});
+
+$("#motion-stop").textContent=reduceMotion.matches?"기기 설정으로 모션 감소 중":"모션 ON · 정지";
