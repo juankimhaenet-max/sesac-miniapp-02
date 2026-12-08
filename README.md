@@ -134,3 +134,4 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-07 | 한국어·영어 설명을 추가하고 Marketplace에 반영 | extension/README.md, extension/CHANGELOG.md, extension/package.json, extension/package-lock.json | 언어별 소개·기능·설치 안내 작성 및 0.6.1 배포 파일 준비 |
 | 2026-12-07 | 한국어·영어 소개 Marketplace 반영 결과 | extension/README.md, extension/CHANGELOG.md, extension/package.json, extension/package-lock.json | 0.6.1 업데이트 업로드 접수(Verifying), 기존 확장의 공개 페이지와 설치 버튼 확인 |
 | 2026-12-07 | README 자가 채점·AI 리뷰 반영 내용을 작성하고 한국어 커밋·푸시 | README.md | 테스트 기준 채점과 직접 조작 확인의 한계, 빈 응답 처리 리뷰와 실제 커밋 메시지 기록 |
+| 2026-12-08 | 슬라이드 모션·자동 발표 구현 및 Vercel 배포 | presentation-export/ | 7장 발표 자료에 단계별 모션·자동 재생·시간 선택·일시정지·종료 기능을 넣고 정적 배포 파일 구성 |
