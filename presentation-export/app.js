@@ -2,7 +2,10 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const slides = $$('.slide');
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const deviceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let motionChoice = 'system';
+try { const saved=localStorage.getItem('ppt-motion-choice'); if(saved==='on'||saved==='off')motionChoice=saved; } catch {}
+const reduceMotion = { get matches(){return motionChoice==='off'||(motionChoice==='system'&&deviceMotion.matches);} };
 let current = 0;
 let chart;
 
@@ -221,6 +224,28 @@ document.addEventListener('slidechange',replayScene);
 $('#motion-replay').addEventListener('click',replayScene);
 replayScene();
 
-$("#motion-stop").addEventListener("click",e=>{const paused=document.body.classList.toggle("paused");e.currentTarget.textContent=paused?"모션 OFF · 재생":"모션 ON · 정지";e.currentTarget.setAttribute("aria-pressed",String(paused));});
-
-$("#motion-stop").textContent=reduceMotion.matches?"기기 설정으로 모션 감소 중":"모션 ON · 정지";
+// Explicit visitor choice can enable motion without changing OS or browser settings.
+const motionMediaRules=[];
+for(const sheet of document.styleSheets){
+ try{for(const rule of sheet.cssRules){if(rule.media&&rule.conditionText?.includes('prefers-reduced-motion'))motionMediaRules.push({rule,original:rule.media.mediaText});}}catch{}
+}
+function applyMotionChoice(){
+ for(const entry of motionMediaRules){
+  entry.rule.media.mediaText=motionChoice==='system'?entry.original:
+   ((motionChoice==='on')===entry.original.includes('no-preference')?'all':'not all');
+ }
+ const off=reduceMotion.matches;
+ document.body.classList.toggle('paused',off);
+ const button=$('#motion-stop');
+ button.textContent=off?(motionChoice==='system'?'기기 설정: 모션 OFF · 켜기':'모션 OFF · 켜기'):'모션 ON · 정지';
+ button.setAttribute('aria-pressed',String(!off));
+ button.setAttribute('aria-label',off?'모션 켜기':'모션 정지');
+ if(!off){visualElapsed=0;replayScene();}
+}
+$('#motion-stop').addEventListener('click',()=>{
+ motionChoice=reduceMotion.matches?'on':'off';
+ try{localStorage.setItem('ppt-motion-choice',motionChoice);}catch{}
+ applyMotionChoice();
+});
+deviceMotion.addEventListener('change',()=>{if(motionChoice==='system')applyMotionChoice();});
+applyMotionChoice();

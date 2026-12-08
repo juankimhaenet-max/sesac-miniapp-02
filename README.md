@@ -145,3 +145,4 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-08 | 역동적인 모션그래픽 버전 재배포 | presentation-export/ | 장별 전체 화면 키네틱 타이포·도형·와이프와 본문 모션, 재생·정지 제어 추가 |
 | 2026-12-08 | 모션 반복과 상태 표시 보완 | presentation-export/app.js, presentation-export/index.html | 10초 주기 장면 모션 반복과 ON/OFF 표시 추가 |
 | 2026-12-08 | 수정 슬라이드를 한국어 커밋 후 main 병합·푸시 | presentation/ai-error-helper-slides/, presentation-export/ | 역동적 모션·반복 재생·자동 발표 수정본과 실제 원본 파일을 함께 저장하고 배포 기록 보존 |
+| 2026-12-08 | 브라우저별 모션 설정 불일치 수정 | presentation-export/, presentation/ai-error-helper-slides/dist/ | 기기 동작 감소를 존중하되 사용자 재생 선택으로 활성화하고 선택·상태 표시 동기화 |
