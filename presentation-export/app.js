@@ -205,3 +205,19 @@ function presentationFrame(now){
 }
 requestAnimationFrame(presentationFrame);
 document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();});
+
+// Cinematic scene changes occupy the whole slide, then reveal the explanation.
+const sceneWords=[['ERROR','UNDERSTAND','오류를 이해로.'],['STUCK?','UNLOCK.','막힌 순간을 넘어서.'],['SELECT.','CAPTURE.','선택하면, 맥락까지.'],['WHY?','NOW I SEE.','이유가 보이는 순간.'],['CONTEXT','INTELLIGENCE','흩어진 정보를 연결.'],['CHECK.','CONFIRM.','확인하고, 기록하다.'],['YOUR KEY.','YOUR START.','나의 키로 시작하기.']];
+slides.forEach((slide,i)=>{
+ slide.dataset.scene=String(i);
+ const intro=document.createElement('div');intro.className='cinematic-intro';intro.setAttribute('aria-hidden','true');
+ intro.innerHTML='<div class="intro-grid"></div><div class="intro-ring ring-one"></div><div class="intro-ring ring-two"></div><div class="intro-block block-a"></div><div class="intro-block block-b"></div><div class="kinetic-word first-word">'+sceneWords[i][0]+'</div><div class="kinetic-word second-word">'+sceneWords[i][1]+'</div><div class="intro-korean">'+sceneWords[i][2]+'</div><div class="intro-cut"></div>';
+ slide.prepend(intro);
+ const ribbon=document.createElement('div');ribbon.className='kinetic-ribbon';ribbon.setAttribute('aria-hidden','true');ribbon.innerHTML='<span>'+Array(5).fill(sceneWords[i][1]+' / ').join('')+'</span>';slide.append(ribbon);
+});
+function replayScene(){const s=slides[current];s.classList.remove('scene-live');void s.offsetWidth;s.classList.add('scene-live');}
+document.addEventListener('slidechange',replayScene);
+$('#motion-replay').addEventListener('click',replayScene);
+replayScene();
+
+$("#motion-stop").addEventListener("click",e=>{const paused=document.body.classList.toggle("paused");e.currentTarget.textContent=paused?"모션 재생":"모션 정지";e.currentTarget.setAttribute("aria-pressed",String(paused));});
