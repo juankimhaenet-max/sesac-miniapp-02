@@ -134,3 +134,8 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-07 | 한국어·영어 설명을 추가하고 Marketplace에 반영 | extension/README.md, extension/CHANGELOG.md, extension/package.json, extension/package-lock.json | 언어별 소개·기능·설치 안내 작성 및 0.6.1 배포 파일 준비 |
 | 2026-12-07 | 한국어·영어 소개 Marketplace 반영 결과 | extension/README.md, extension/CHANGELOG.md, extension/package.json, extension/package-lock.json | 0.6.1 업데이트 업로드 접수(Verifying), 기존 확장의 공개 페이지와 설치 버튼 확인 |
 | 2026-12-07 | README 자가 채점·AI 리뷰 반영 내용을 작성하고 한국어 커밋·푸시 | README.md | 테스트 기준 채점과 직접 조작 확인의 한계, 빈 응답 처리 리뷰와 실제 커밋 메시지 기록 |
+| 2026-12-08 | 폴더 자료·디자인 레퍼런스 기반 7장 프로젝트 소개 HTML 슬라이드 제작 | presentation/ai-error-helper-slides/ | 페이퍼로지·직접 생성 이미지·Chart.js, 마우스 반응·키보드 탐색·기능 예시를 포함한 반응형 발표 자료와 출처·검증 기록 작성 |
+| 2026-12-08 | 개인 Upstage API 키 안내·최초 입력 가이드와 모션 강화 | presentation/ai-error-helper-slides/dist/ | 사용자별 개인 키 발급·최초 설정·재사용·요금 안내와 단계별 등장·신호 흐름·강조 효과 적용 |
+| 2026-12-08 | 문제 창 단축키와 AI로 해결 사용 순서 첨삭 | presentation/ai-error-helper-slides/dist/index.html | Ctrl+Shift+M으로 문제 창 열기 → 오류 우클릭 → AI로 해결 선택 순서를 기능·설치 안내에 명시 |
+| 2026-12-08 | 모션그래픽이 체감되도록 보강 | presentation/ai-error-helper-slides/dist/app.js, presentation/ai-error-helper-slides/dist/styles.css | 모든 장에 단계별 펄스·이동 입자·신호 흐름이 반복되는 모션 그래픽과 일시정지 버튼 추가 |
+| 2026-12-08 | 슬라이드 전반 모션·자동 발표와 Vercel miniapp02_ppt 배포 | presentation/ai-error-helper-slides/dist/ | 표지 궤도·코드 스캔·단계 강조·입자 효과와 장당 시간 선택·자동 진행·일시정지·종료 구현 |
